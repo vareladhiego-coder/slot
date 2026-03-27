@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Win Slot - Casino Real</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Librería para generar el QR sin internet una vez cargada -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;900&display=swap');
+        body { font-family: 'Montserrat', sans-serif; background: #000; color: #fff; overflow-x: hidden; touch-action: manipulation; }
+        .neon-border { border: 4px solid #fbbf24; box-shadow: 0 0 20px #fbbf24, inset 0 0 10px #fbbf24; }
+        .slot-column { background: linear-gradient(180deg, #111 0%, #333 50%, #111 100%); }
+        .ticket-cut { position: relative; background: white; color: black; border-radius: 20px; }
+        .ticket-cut::before, .ticket-cut::after {
+            content: ''; position: absolute; width: 30px; height: 30px; background: #fbbf24; border-radius: 50%; bottom: 20%;
+        }
+        .ticket-cut::before { left: -15px; }
+        .ticket-cut::after { right: -15px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <!-- VISTA COMPUTADORA (TRAGAMONEDAS) -->
+    <div id="view-pc" class="hidden flex-col items-center w-full max-w-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-7xl font-black text-yellow-500 italic tracking-tighter drop-shadow-lg">WIN SLOT</h1>
+            <p class="text-yellow-200 font-bold tracking-[0.3em] text-sm">CASINO EXPERIENCE</p>
+        </div>
+        
+        <div class="bg-zinc-900 p-8 rounded-[60px] w-full neon-border mb-8 relative">
+            <div class="grid grid-cols-3 gap-4 mb-8 bg-black p-6 rounded-3xl">
+                <div id="slot1" class="h-40 slot-column rounded-xl flex items-center justify-center text-7xl shadow-inner border border-zinc-700">🎰</div>
+                <div id="slot2" class="h-40 slot-column rounded-xl flex items-center justify-center text-7xl shadow-inner border border-zinc-700">🎰</div>
+                <div id="slot3" class="h-40 slot-column rounded-xl flex items-center justify-center text-7xl shadow-inner border border-zinc-700">🎰</div>
+            </div>
+            
+            <button id="spin-btn" onclick="iniciarJuego()" class="w-full bg-gradient-to-b from-yellow-300 to-yellow-600 py-6 rounded-2xl text-black font-black text-4xl hover:from-yellow-200 hover:to-yellow-500 active:scale-95 transition-all shadow-[0_10px_0_rgb(180,130,0)]">
+                ¡GIRAR!
+            </button>
+        </div>
+
+        <!-- MODAL DEL QR (Aparece al ganar) -->
+        <div id="qr-modal" class="fixed inset-0 bg-black/95 hidden flex-col items-center justify-center p-6 z-50">
+            <div class="bg-white p-8 rounded-[40px] text-center max-w-sm w-full text-black shadow-2xl scale-up-animation">
+                <div class="mb-2 text-green-600 font-black text-xl">¡FELICITACIONES!</div>
+                <p class="text-gray-500 text-sm font-bold mb-1">HAS GANADO:</p>
+                <h2 id="prize-name" class="text-4xl font-black italic mb-6 text-black border-b-4 border-yellow-500 inline-block pb-2">PREMIO</h2>
+                
+                <div class="flex justify-center p-4 bg-gray-50 rounded-2xl mb-6 shadow-inner">
+                    <div id="qrcode"></div>
+                </div>
+                
+                <p class="text-[10px] text-gray-400 font-bold uppercase mb-6 leading-tight">Escaneá este código con tu cámara para guardar el cupón en tu celular y canjearlo</p>
+                
+                <button onclick="cerrarModal()" class="text-gray-400 font-bold hover:text-black transition-colors">VOLVER A JUGAR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VISTA CELULAR (EL CUPÓN) -->
+    <div id="view-mobile" class="hidden flex-col items-center w-full max-w-sm">
+        <div class="ticket-cut p-10 w-full shadow-2xl mb-8 border-t-8 border-yellow-500">
+            <div class="flex justify-between items-center mb-12">
+                <div class="bg-black text-white px-3 py-1 text-[10px] font-black italic">WIN SLOT OFFICIAL</div>
+                <div class="text-gray-400 font-mono text-xs" id="ticket-id">#00000</div>
+            </div>
+            
+            <div class="text-center mb-12">
+                <p class="text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">Vale por un/a:</p>
+                <h3 id="mobile-prize" class="text-5xl font-black italic leading-none">PREMIO</h3>
+            </div>
+            
+            <div class="border-t-4 border-dotted border-gray-200 my-10 relative"></div>
+            
+            <!-- Slider para el encargado del stand -->
+            <div class="relative bg-zinc-100 h-20 rounded-full p-2 flex items-center overflow-hidden" id="slider-container">
+                <div id="slider-handle" class="w-16 h-16 bg-gradient-to-r from-red-600 to-red-500 rounded-full flex items-center justify-center cursor-pointer z-10 shadow-xl touch-none">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path></svg>
+                </div>
+                <span class="absolute w-full text-center text-[10px] font-black text-gray-400 uppercase pr-4">Deslizar para entregar premio</span>
+            </div>
+        </div>
+        
+        <div id="success-msg" class="hidden text-center scale-up-animation">
+            <div class="bg-white text-green-600 font-black p-6 rounded-2xl shadow-xl flex items-center gap-3">
+                <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                ¡ENTREGADO CON ÉXITO!
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const LISTA_PREMIOS = [
+            { nombre: "CERVEZA GRATIS", emoji: "🍺" },
+            { nombre: "GORRA EXCLUSIVA", emoji: "🧢" },
+            { nombre: "VASO TÉRMICO", emoji: "🥛" },
+            { nombre: "ORDEN DE PIZZA", emoji: "🍕" },
+            { nombre: "SHOT DE TEQUILA", emoji: "🔥" }
+        ];
+
+        // Lógica de detección de dispositivo/URL
+        const params = new URLSearchParams(window.location.search);
+        const premioId = params.get('p');
+
+        if (premioId !== null) {
+            // ESTAMOS EN EL CELULAR
+            document.body.style.background = "#fbbf24";
+            document.getElementById('view-mobile').classList.remove('hidden');
+            document.getElementById('view-mobile').classList.add('flex');
+            document.getElementById('mobile-prize').innerText = LISTA_PREMIOS[premioId]?.nombre || "SORPRESA";
+            document.getElementById('ticket-id').innerText = "#" + Math.random().toString(36).substr(2, 6).toUpperCase();
+            activarSlider();
+        } else {
+            // ESTAMOS EN LA COMPUTADORA
+            document.getElementById('view-pc').classList.remove('hidden');
+            document.getElementById('view-pc').classList.add('flex');
+        }
+
+        // Lógica de la Tragamonedas
+        function iniciarJuego() {
+            const btn = document.getElementById('spin-btn');
+            btn.disabled = true;
+            btn.style.opacity = "0.5";
+            
+            const emojis = ["🍺", "🧢", "🥛", "🍕", "🔥", "🎰", "⭐"];
+            const indicesPremios = [0, 1, 2, 3, 4];
+            const ganadorIdx = indicesPremios[Math.floor(Math.random() * indicesPremios.length)];
+            const emojiGanador = LISTA_PREMIOS[ganadorIdx].emoji;
+
+            let vueltas = 0;
+            const timer = setInterval(() => {
+                document.getElementById('slot1').innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                document.getElementById('slot2').innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                document.getElementById('slot3').innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                vueltas++;
+
+                if (vueltas > 25) {
+                    clearInterval(timer);
+                    document.getElementById('slot1').innerText = emojiGanador;
+                    document.getElementById('slot2').innerText = emojiGanador;
+                    document.getElementById('slot3').innerText = emojiGanador;
+                    
+                    setTimeout(() => {
+                        abrirModal(ganadorIdx);
+                        btn.disabled = false;
+                        btn.style.opacity = "1";
+                    }, 500);
+                }
+            }, 80);
+        }
+
+        function abrirModal(idx) {
+            const modal = document.getElementById('qr-modal');
+            const qrBox = document.getElementById('qrcode');
+            document.getElementById('prize-name').innerText = LISTA_PREMIOS[idx].nombre;
+            qrBox.innerHTML = "";
+
+            // MAGIA: Construye la URL de GitHub automáticamente
+            const base = window.location.href.split('?')[0].split('#')[0];
+            const urlFinal = `${base}?p=${idx}`;
+
+            new QRCode(qrBox, {
+                text: urlFinal,
+                width: 180,
+                height: 180,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function cerrarModal() {
+            document.getElementById('qr-modal').classList.add('hidden');
+        }
+
+        // Lógica del Slider de Canje (Celular)
+        function activarSlider() {
+            const handle = document.getElementById('slider-handle');
+            const container = document.getElementById('slider-container');
+            let moviendo = false;
+            let inicioX = 0;
+
+            const inicio = (e) => {
+                moviendo = true;
+                inicioX = e.touches ? e.touches[0].clientX : e.clientX;
+            };
+
+            const movimiento = (e) => {
+                if (!moviendo) return;
+                const actualX = e.touches ? e.touches[0].clientX : e.clientX;
+                let distancia = actualX - inicioX;
+                const max = container.offsetWidth - handle.offsetWidth - 16;
+
+                if (distancia < 0) distancia = 0;
+                if (distancia >= max) {
+                    distancia = max;
+                    if (moviendo) {
+                        moviendo = false;
+                        canjeExitoso();
+                    }
+                }
+                handle.style.transform = `translateX(${distancia}px)`;
+            };
+
+            const fin = () => {
+                if (!moviendo) return;
+                moviendo = false;
+                handle.style.transition = "transform 0.3s ease";
+                handle.style.transform = `translateX(0px)`;
+                setTimeout(() => handle.style.transition = "", 300);
+            };
+
+            handle.addEventListener('touchstart', inicio);
+            window.addEventListener('touchmove', movimiento);
+            window.addEventListener('touchend', fin);
+        }
+
+        function canjeExitoso() {
+            document.getElementById('slider-container').style.display = 'none';
+            document.getElementById('success-msg').classList.remove('hidden');
+            if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+        }
+    </script>
+</body>
+</html>
